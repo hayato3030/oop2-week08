@@ -22,36 +22,43 @@ def janken_play():
     if not name:
         name = "名無しさん"
 
-    hand = request.form.get("hand", None)
-    cpu = random.choice(["rock", "scissor", "paper"])
+    # チェックされていれば "on"、未チェックなら None
+    is_settai = bool(request.form.get("is_settai"))
 
+    hand = request.form.get("hand", None)
+
+    if is_settai:
+        # 接待モード：後出しでもグーが出たことにして、CPUは必ず負ける
+        if hand is None:
+            hand = "rock"
+        cpu = {"rock": "scissor", "scissor": "paper", "paper": "rock"}[hand]
+    else:
+        cpu = random.choice(["rock", "scissor", "paper"])
+
+    is_win = False
     if hand == cpu:
         result_message = "あいこ"
     else:
         if hand == "rock":
-            if cpu == "scissor":
-                result_message = "{}の勝ち".format(name)
-            else:
-                result_message = "{}の負け".format(name)
+            is_win = (cpu == "scissor")
         elif hand == "scissor":
-            if cpu == "paper":
-                result_message = "{}の勝ち".format(name)
-            else:
-                result_message = "{}の負け".format(name)
+            is_win = (cpu == "paper")
         elif hand == "paper":
-            if cpu == "rock":
-                result_message = "{}の勝ち".format(name)
-            else:
-                result_message = "{}の負け".format(name)
-        else:
+            is_win = (cpu == "rock")
+
+        if hand is None:
             result_message = "後出しはダメです。"
+        elif is_win:
+            result_message = "{}の勝ち".format(name)
+        else:
+            result_message = "{}の負け".format(name)
 
     return render_template('janken_play.html',
                            result_message=result_message,
                            name=name,
                            hand=hand,
-                           cpu=cpu)
-
+                           cpu=cpu,
+                           is_win=is_win)
 
 @app.route('/income/K25060/')
 @app.route('/income/K25060/<visitor_id>')
