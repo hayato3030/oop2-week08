@@ -1,7 +1,19 @@
 from flask import Flask, request, render_template
+from datetime import datetime
 import random
 
 app = Flask(__name__)
+
+# 占い結果のメッセージ（5段階）
+URANAI_MESSAGES = {
+    5: "最高の一日になります！何事もうまくいくでしょう。",
+    4: "良いことがありそうです。積極的に行動しましょう。",
+    3: "平穏な一日です。いつも通りのペースを大切に。",
+    2: "少し注意が必要な日です。忘れ物に気をつけましょう。",
+    1: "今日は無理をせず、ゆっくり休むのが吉です。",
+}
+URANAI_ERROR_MESSAGE = "入力不備で占えませんでした"
+
 
 # 1. トップ
 @app.route('/')
@@ -59,6 +71,49 @@ def janken_play():
                            hand=hand,
                            cpu=cpu,
                            is_win=is_win)
+
+
+# 4. 占い入力フォーム
+@app.route('/uranai')
+def uranai():
+    return render_template('uranai_form.html')
+
+
+def calc_uranai(name, birthday_str, today_int=None):
+    """占い結果(1〜5)とメッセージを返す。入力不備のときは1とエラーメッセージ。"""
+    name = (name or "").strip()
+    birthday_str = (birthday_str or "").strip()
+    if not name or not birthday_str:
+        return 1, URANAI_ERROR_MESSAGE
+
+    try:
+        birth_int = int(datetime.strptime(birthday_str, "%Y-%m-%d").strftime("%Y%m%d"))
+    except ValueError:
+        return 1, URANAI_ERROR_MESSAGE
+
+    if today_int is None:
+        today_int = int(datetime.now().strftime("%Y%m%d"))
+
+    results_table = [5, 1, 3, 2, 4]
+    diff = abs(today_int - birth_int)
+    index = (diff * len(name)) % 5
+    rank = results_table[index]
+    return rank, URANAI_MESSAGES[rank]
+
+
+# 5. 占い結果
+@app.route('/uranai/play', methods=["POST"])
+def uranai_play():
+    name = request.form.get("name", "").strip()
+    birthday = request.form.get("birthday", "")
+    rank, message = calc_uranai(name, birthday)
+    return render_template('uranai_play.html',
+                           name=name,
+                           birthday=birthday,
+                           rank=rank,
+                           message=message,
+                           is_error=(message == URANAI_ERROR_MESSAGE))
+
 
 @app.route('/income/K25060/')
 @app.route('/income/K25060/<visitor_id>')
