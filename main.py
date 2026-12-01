@@ -69,6 +69,10 @@ def income_k25060(visitor_id=None):
         message = "誰も来ていません"
     return f"<html><h1>K25060</h1><h2>{message}</h2></html>"
 
-
+# 4. 占い入力フォーム
+@app.route('/uranai')
+def uranai():
+    return render_template('uranai_form.html')
+    
 if __name__ == '__main__':
     app.run(host="0.0.0.0", port=8888, debug=True)
